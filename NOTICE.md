@@ -29,6 +29,9 @@ byte, with no decompilation, and then modified as listed below.
   `lang\<code>.ini` file (Português (Brasil) included); *Add a language* machine-translates the
   English texts through Google Translate, the only feature that connects to the internet. The
   "Créditos" button is now "Credits" (translated with the rest of the interface).
+- **v2.2: microphone choice follows Windows, Bluetooth shortcut**: picking a microphone also
+  makes it the Windows default recording device for every role, calls included; the device
+  menu ends with *Choose a Bluetooth device...*, which opens Windows' Bluetooth devices page.
 - Version reset to v1.0, and "Pro" removed from the About page.
 - Temporary write-test file prefix changed from `~mg_` to `~tm_`.
 - Removed the original author's "Donate" and "App Website" buttons.

@@ -16,13 +16,14 @@ static Pairs := [
 ["menu.cameraPrivacy",    "Camera Privacy"],
 ["menu.closeMini",        "Close Mini Window"],
 ; ---- Device menu (Ctrl+right-click on a tray icon) ---------------------------------------
-["picker.micTitle",       "Choose the microphone"],
+["picker.micTitle",       "Choose the microphone (also the Windows default)"],
 ["picker.spkTitle",       "Choose the output (also the Windows default)"],
 ["picker.camTitle",       "Cameras"],
 ["picker.muteAllMics",    "Mute all is on: every microphone is muted"],
 ["picker.camNote",        "Each app chooses its own camera"],
 ["picker.camSettings",    "Windows camera settings..."],
 ["picker.noCam",          "(No camera found)"],
+["picker.bluetooth",      "Choose a Bluetooth device..."],
 ; ---- Devices ----------------------------------------------------------------------------
 ["device.noMic",          "(No microphone found)"],
 ["device.noSpk",          "(No speaker found)"],
@@ -43,6 +44,8 @@ static Pairs := [
 ; ---- Messages ---------------------------------------------------------------------------
 ["notify.outputFailed",   "Could not switch the Windows output ({1}). The mute button still controls this device."],
 ["notify.outputNotFound", "output device not found: {1}"],
+["notify.inputFailed",    "Could not switch the Windows microphone ({1}). The mute button still controls this device."],
+["notify.inputNotFound",  "microphone not found: {1}"],
 ["notify.hotkeyError",    "Shortcut error: {1}. Could not register the hotkey."],
 ["notify.micError",       "Mic Error: {1}"],
 ["notify.spkError",       "Speaker Error: {1}"],

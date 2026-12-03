@@ -3,7 +3,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName HushDot
 ;@Ahk2Exe-SetDescription HushDot - Privacy Signals: see which app uses your mic or camera
-;@Ahk2Exe-SetVersion 2.1.0
+;@Ahk2Exe-SetVersion 2.2.0
 ;@Ahk2Exe-SetCopyright Copyright (c) 2026 Raja Mukherjee (MuteGuard). HushDot (formerly TrayMute) fork - MIT License.
 ;@Ahk2Exe-SetMainIcon icons\app.ico
 #UseHook true
@@ -22,6 +22,9 @@ static MicUsers             := []
 ; Speaker picked in the UI, applied to Windows after a short pause (see ApplySpeakerChoice).
 static PendingSpeakerChoice := ""
 static SpeakerChoiceTimer   := ""
+; Same for the microphone (see ApplyMicChoice).
+static PendingMicChoice     := ""
+static MicChoiceTimer       := ""
 static AvailableSpeakers    := Map()
 static CurrentSpeakerName   := ""
 static CurrentSpeakerId     := ""
@@ -108,7 +111,7 @@ static PendingRefreshTimer  := ""
 static IniPath  := ""
 static AppName  := "HushDot"
 ; Shown in the tray menu, Settings and About. Keep ;@Ahk2Exe-SetVersion at the top in sync.
-static Version  := "2.1"
+static Version  := "2.2"
 static SettingsSavedLbl := ""
 static ThemeBg      := ""
 static ThemeCard    := ""
@@ -532,9 +535,22 @@ static SetWindowsDefaultOutput(name) {
 id := this.GetEndpointIdByName(0, name)
 if (id = "")
 throw Error(T("notify.outputNotFound", name))
+this.SetDefaultEndpointRoles(id, 2)                ; eConsole, eMultimedia
+}
+; Makes a microphone the Windows default for every role, communications included: call apps
+; record from the communication device, so a mic left there would still hear the user while
+; HushDot shows the chosen one as muted.
+static SetWindowsDefaultInput(name) {
+id := this.GetEndpointIdByName(1, name)
+if (id = "")
+throw Error(T("notify.inputNotFound", name))
+this.SetDefaultEndpointRoles(id, 3)                ; eConsole, eMultimedia, eCommunications
+}
+; IPolicyConfig::SetDefaultEndpoint for roles 0 .. roleCount-1.
+static SetDefaultEndpointRoles(id, roleCount) {
 pc := ComObject("{870AF99C-171D-4F9E-AF0D-E63DF40C2BC9}", "{F8679F50-850A-41CF-9C72-430F290290C8}")
-loop 2
-ComCall(13, pc, "WStr", id, "Int", A_Index - 1)   ; SetDefaultEndpoint: eConsole, eMultimedia
+loop roleCount
+ComCall(13, pc, "WStr", id, "Int", A_Index - 1)
 }
 ; Called when the user picks a speaker in Settings or Show Controls. Debounced: scrolling the
 ; list with the arrow keys or mouse wheel fires a change for every device, so Windows is only
@@ -550,6 +566,20 @@ try {
 this.SetWindowsDefaultOutput(this.PendingSpeakerChoice)
 } catch as e {
 MicController.Notify(T("notify.outputFailed", e.Message), this.AppName, "Icon!")
+}
+}
+; Same as ApplySpeakerChoice, for the microphone picked in the menu, Settings or Show Controls.
+static ApplyMicChoice(name) {
+this.PendingMicChoice := name
+if !this.MicChoiceTimer
+this.MicChoiceTimer := ObjBindMethod(this, "CommitMicChoice")
+SetTimer(this.MicChoiceTimer, -350)
+}
+static CommitMicChoice() {
+try {
+this.SetWindowsDefaultInput(this.PendingMicChoice)
+} catch as e {
+MicController.Notify(T("notify.inputFailed", e.Message), this.AppName, "Icon!")
 }
 }
 static EnumerateDevices() {
@@ -1652,6 +1682,7 @@ if !this.AvailableMics.Has(name)
 return
 this.CurrentMicName := name
 this.CurrentMicId   := this.AvailableMics[name]
+this.ApplyMicChoice(name)
 this.SaveSettings()
 this.UpdateState()
 this.SyncDeviceControls()
@@ -2488,6 +2519,10 @@ m.Add(label, pick)
 if (name = current)
 m.Check(label)
 }
+; A Bluetooth headset that is paired but not connected has no device to list, so this
+; opens the Windows page where it can be connected.
+m.Add()
+m.Add(this.M("picker.bluetooth"), (*) => MicController.OpenBluetoothDevices())
 }
 ; Kept until the next menu: the clicked item's function runs after Show() returns, and a
 ; freed Menu would take its items with it.
@@ -2520,6 +2555,10 @@ m.Add(this.M("picker.camSettings"), (*) => MicController.OpenCameraSettings())
 }
 static OpenCameraSettings() {
 try Run("ms-settings:camera")
+}
+; Settings > Bluetooth & devices > Devices.
+static OpenBluetoothDevices() {
+try Run("ms-settings:bluetooth")
 }
 ; Names of the cameras that are connected and working (read-only WMI query).
 static GetCameras() {

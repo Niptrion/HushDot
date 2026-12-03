@@ -41,8 +41,12 @@ microphone (or speaker) and the next click restores them.
 - **Switch the Windows output**: picking a speaker in Settings or Show Controls also makes it
   the Windows default output, so the browser or player moves to it. The device Windows uses
   for calls is left as it is.
+- **Switch the Windows microphone**: picking a microphone also makes it the Windows default
+  recording device, the one for calls included, so the mic HushDot mutes is the one apps use.
 - **Quick device menu**: hold **Ctrl** and right-click the microphone or speaker icon to pick
-  another device straight from the taskbar, without opening Settings. On the camera icon it
+  another device straight from the taskbar, without opening Settings. Its last line,
+  *Choose a Bluetooth device...*, opens Windows' Bluetooth devices page, where a paired
+  headset that is not connected yet can be connected. On the camera icon it
   lists the connected cameras and opens the Windows camera settings (Windows has no default
   camera: each app chooses its own).
 - **Interface languages**: English and Português (Brasil) are included; pick one at the bottom
@@ -101,7 +105,7 @@ Requirements: Windows 11. Choose one of the two options below.
    "Windows protected your PC". Choose **More info → Run anyway**.
 3. **Optional: verify the download.** Compare its SHA256 with the one in the release notes:
    ```powershell
-   Get-FileHash .\HushDot-v2.0.zip -Algorithm SHA256
+   Get-FileHash .\HushDot-v2.2.zip -Algorithm SHA256
    ```
 
 `HushDot.exe` is this repository's `HushDot.ahk` compiled with Ahk2Exe. It contains the
@@ -152,7 +156,8 @@ actually use.
 
 With **Mute all microphones** turned on (the default), every input is muted together, so
 the microphone you pick only matters if you turn that option off (Settings says so above the
-list). Picking a microphone does not change the Windows default recording device.
+list). Picking a microphone also makes it the Windows default recording device, for calls
+too. An app set to a specific microphone in its own settings keeps using that one.
 
 If you use a virtual microphone such as NVIDIA RTX Voice or NVIDIA Broadcast, select
 the **physical** microphone that the virtual one uses as its input. Some virtual audio
