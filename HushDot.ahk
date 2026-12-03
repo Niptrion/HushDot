@@ -3,7 +3,7 @@
 #SingleInstance Force
 ;@Ahk2Exe-SetName HushDot
 ;@Ahk2Exe-SetDescription HushDot - Privacy Signals: see which app uses your mic or camera
-;@Ahk2Exe-SetVersion 2.2.0
+;@Ahk2Exe-SetVersion 2.3.0
 ;@Ahk2Exe-SetCopyright Copyright (c) 2026 Raja Mukherjee (MuteGuard). HushDot (formerly TrayMute) fork - MIT License.
 ;@Ahk2Exe-SetMainIcon icons\app.ico
 #UseHook true
@@ -11,6 +11,7 @@ Persistent
 #Include %A_ScriptDir%\lib\I18n.ahk
 #Include %A_ScriptDir%\lib\GoogleTranslate.ahk
 #Include %A_ScriptDir%\lib\LanguageDialog.ahk
+#Include %A_ScriptDir%\lib\BluetoothAudio.ahk
 class MicController {
 static AvailableMics    := Map()
 static CurrentMicName   := ""
@@ -111,7 +112,7 @@ static PendingRefreshTimer  := ""
 static IniPath  := ""
 static AppName  := "HushDot"
 ; Shown in the tray menu, Settings and About. Keep ;@Ahk2Exe-SetVersion at the top in sync.
-static Version  := "2.2"
+static Version  := "2.3"
 static SettingsSavedLbl := ""
 static ThemeBg      := ""
 static ThemeCard    := ""
@@ -2519,8 +2520,8 @@ m.Add(label, pick)
 if (name = current)
 m.Check(label)
 }
-; A Bluetooth headset that is paired but not connected has no device to list, so this
-; opens the Windows page where it can be connected.
+this.AddBluetoothItems(m, kind)
+; Pairing a new headset is done in Windows' Bluetooth page.
 m.Add()
 m.Add(this.M("picker.bluetooth"), (*) => MicController.OpenBluetoothDevices())
 }
@@ -2531,6 +2532,94 @@ DllCall("SetForegroundWindow", "Ptr", hwnd ? hwnd : A_ScriptHwnd)
 m.Show()
 }
 static PickerMenu := ""
+; Paired Bluetooth headsets, one line each: "Connect <name>" when disconnected (a paired
+; headset that is off has no device in the list above), "Disconnect <name>" when connected.
+static AddBluetoothItems(m, kind) {
+headsets := []
+try headsets := BluetoothAudio.Devices()
+if (headsets.Length = 0)
+return
+m.Add()
+this.AddMenuNote(m, T("picker.btTitle"))
+used := Map()
+for dev in headsets {
+label := this.Ui(T(dev.connected ? "picker.btDisconnect" : "picker.btConnect", dev.name))
+while used.Has(label)                     ; two headsets with the same name
+label .= " "
+used[label] := true
+action := dev.connected ? ((d, *) => MicController.DisconnectBluetooth(d)).Bind(dev)
+: ((d, k, *) => MicController.ConnectBluetooth(d, k)).Bind(dev, kind)
+m.Add(label, action)
+}
+}
+; ---- Bluetooth headsets: connect / disconnect ----------------------------------------
+; After a connect request, HushDot watches for the headset's device (the microphone when
+; asked from the microphone menu, the output otherwise) and then selects it like a pick in the
+; list, so it also becomes the Windows default. Windows does not move its default back to a
+; headset by itself when it reconnects.
+static BtWatch := ""        ; {device, kind, wanted, deadline} while waiting
+static BtWatchTimer := ""
+static BT_WAIT_MS := 10000
+static BT_POLL_MS := 500
+static ConnectBluetooth(device, kind) {
+sent := 0
+try sent := BluetoothAudio.Send(device, BluetoothAudio.ONESHOT_RECONNECT)
+if (sent = 0) {
+this.Notify(T("notify.btFailed", device.name), this.AppName, "Icon!")
+return
+}
+wanted := kind = "mic" ? device.captureName : device.renderName
+this.BtWatch := {device: device, kind: kind, wanted: wanted, deadline: A_TickCount + this.BT_WAIT_MS}
+if !this.BtWatchTimer
+this.BtWatchTimer := ObjBindMethod(this, "CheckBluetoothConnect")
+SetTimer(this.BtWatchTimer, this.BT_POLL_MS)
+}
+static CheckBluetoothConnect() {
+w := this.BtWatch
+if !IsObject(w) {
+SetTimer(this.BtWatchTimer, 0)
+return
+}
+try this.EnumerateDevices()
+isMic := w.kind = "mic"
+list := isMic ? this.AvailableMics : this.AvailableSpeakers
+if (w.wanted != "" && list.Has(w.wanted)) {
+this.StopBluetoothWatch()
+isMic ? this.SelectMic(w.wanted) : this.SelectSpeaker(w.wanted)
+this.Notify(T("notify.btConnected", w.device.name), this.AppName)
+return
+}
+; A headset without a device of this kind (e.g. no microphone): connected is enough.
+if (w.wanted = "" && this.BluetoothConnected(w.device)) {
+this.StopBluetoothWatch()
+this.Notify(T("notify.btConnected", w.device.name), this.AppName)
+return
+}
+if (A_TickCount > w.deadline) {
+this.StopBluetoothWatch()
+this.Notify(T("notify.btFailed", w.device.name), this.AppName, "Icon!")
+}
+}
+static StopBluetoothWatch() {
+this.BtWatch := ""
+if this.BtWatchTimer
+SetTimer(this.BtWatchTimer, 0)
+}
+static BluetoothConnected(device) {
+try {
+for dev in BluetoothAudio.Devices()
+if (dev.name = device.name && dev.connected)
+return true
+}
+return false
+}
+static DisconnectBluetooth(device) {
+this.StopBluetoothWatch()
+sent := 0
+try sent := BluetoothAudio.Send(device, BluetoothAudio.ONESHOT_DISCONNECT)
+if (sent = 0)
+this.Notify(T("notify.btDisconnectFailed", device.name), this.AppName, "Icon!")
+}
 ; A greyed-out line used as a title or explanation inside a menu.
 static AddMenuNote(m, text) {
 label := this.Ui(text)

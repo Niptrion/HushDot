@@ -32,6 +32,11 @@ byte, with no decompilation, and then modified as listed below.
 - **v2.2: microphone choice follows Windows, Bluetooth shortcut**: picking a microphone also
   makes it the Windows default recording device for every role, calls included; the device
   menu ends with *Choose a Bluetooth device...*, which opens Windows' Bluetooth devices page.
+- **v2.3: connect Bluetooth headsets from the menu**: the device menu lists paired Bluetooth
+  headsets with *Connect* / *Disconnect*, sent to Windows' Bluetooth audio driver
+  (`lib\BluetoothAudio.ahk`, KSPROPSETID_BtAudio one-shot requests); after connecting,
+  HushDot selects the headset and makes it the Windows default. Tests in
+  `tests\bluetooth_test.ahk`.
 - Version reset to v1.0, and "Pro" removed from the About page.
 - Temporary write-test file prefix changed from `~mg_` to `~tm_`.
 - Removed the original author's "Donate" and "App Website" buttons.

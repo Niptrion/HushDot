@@ -44,11 +44,15 @@ microphone (or speaker) and the next click restores them.
 - **Switch the Windows microphone**: picking a microphone also makes it the Windows default
   recording device, the one for calls included, so the mic HushDot mutes is the one apps use.
 - **Quick device menu**: hold **Ctrl** and right-click the microphone or speaker icon to pick
-  another device straight from the taskbar, without opening Settings. Its last line,
-  *Choose a Bluetooth device...*, opens Windows' Bluetooth devices page, where a paired
-  headset that is not connected yet can be connected. On the camera icon it
+  another device straight from the taskbar, without opening Settings. On the camera icon it
   lists the connected cameras and opens the Windows camera settings (Windows has no default
   camera: each app chooses its own).
+- **Connect Bluetooth headsets from the menu**: the same menu lists your paired Bluetooth
+  headsets. *Connect AirPods...* asks Windows' Bluetooth audio driver to connect it, then
+  selects it and makes it the Windows default (its microphone from the microphone icon, its
+  output from the speaker icon); *Disconnect* does the opposite. *Choose a Bluetooth
+  device...* opens Windows' Bluetooth page, for pairing a new one. Headsets that use their own
+  vendor driver may not answer the request; connect those in Windows.
 - **Interface languages**: English and Português (Brasil) are included; pick one at the bottom
   of the Settings sidebar. *Add a language...* machine-translates the interface into any
   language Google Translate supports (for example Abkhaz) and saves it as an editable file in
@@ -105,7 +109,7 @@ Requirements: Windows 11. Choose one of the two options below.
    "Windows protected your PC". Choose **More info → Run anyway**.
 3. **Optional: verify the download.** Compare its SHA256 with the one in the release notes:
    ```powershell
-   Get-FileHash .\HushDot-v2.2.zip -Algorithm SHA256
+   Get-FileHash .\HushDot-v2.3.zip -Algorithm SHA256
    ```
 
 `HushDot.exe` is this repository's `HushDot.ahk` compiled with Ahk2Exe. It contains the
